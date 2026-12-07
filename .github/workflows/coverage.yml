@@ -7,6 +7,9 @@ on:
       - gh-actions
       - main
 
+permissions:
+  contents: read
+
 jobs:
   build:
     strategy:
