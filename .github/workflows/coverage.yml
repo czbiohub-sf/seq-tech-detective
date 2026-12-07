@@ -6,6 +6,7 @@ on:
     branches:
       - gh-actions
       - main
+      - CORE      
 
 permissions:
   contents: read
