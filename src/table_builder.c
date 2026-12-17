@@ -35,8 +35,11 @@ char *repr_fp_hit(sd_fp_hits *fph)
 	char *seq = int64_to_seq(fph->seq_int);
 	int   sz  = 0;
 	for (int i = 0; i < 2; i++) {
-		if (i != 0)
+		if (i != 0) {
 			buf = malloc(sz);
+			if (buf == NULL)
+				break;
+		}
 		sz = snprintf(buf,
 		              sz,
 		              fmt,
@@ -77,10 +80,12 @@ char *fp_hits_tostr(sd_fp_hits *fph)
 	int       maxpos = sizeof(fph->hits) / sizeof(size_t);
 	// SEQUENCENAME: [pos: val, pos: val]
 	pos = snprintf(msg, sz, "%s: [", fph->name);
-	for (int i = 0; i < maxpos; ++i) {
+	for (int i = 0; i < maxpos && pos < sz; ++i) {
 		if (fph->hits[i] > 0)
 			pos += snprintf(msg + pos, sz - pos, "%d: %zi, ", i, fph->hits[i]);
 	}
+	if (pos >= sz - 1)
+        pos = sz - 2;   // truncated or full; overwrite tail with "]"
 	snprintf(msg + pos, sz - pos, "]");
 	TracyCZoneEnd(ctx);
 	return msg;
