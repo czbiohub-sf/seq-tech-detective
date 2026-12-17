@@ -35,8 +35,11 @@ char *repr_fp_hit(sd_fp_hits *fph)
 	char *seq = int64_to_seq(fph->seq_int);
 	int   sz  = 0;
 	for (int i = 0; i < 2; i++) {
-		if (i != 0)
+		if (i != 0) {
 			buf = malloc(sz);
+			if (buf == NULL)
+				break;
+		}
 		sz = snprintf(buf,
 		              sz,
 		              fmt,
@@ -51,11 +54,6 @@ char *repr_fp_hit(sd_fp_hits *fph)
 		              fph->len.max,
 		              fph->type == SD_FIXED ? seq : "(onlist)")
 		     + 1;
-		if (sz < 1) {
-			free(buf);
-			buf = NULL;
-			break;
-		}
 	}
 	free(seq);
 	TracyCZoneEnd(ctx);
@@ -82,18 +80,12 @@ char *fp_hits_tostr(sd_fp_hits *fph)
 	int       maxpos = sizeof(fph->hits) / sizeof(size_t);
 	// SEQUENCENAME: [pos: val, pos: val]
 	pos = snprintf(msg, sz, "%s: [", fph->name);
-	if (pos < 0 || pos >= sz) {
-		TracyCZoneEnd(ctx);
-		return msg;
+	for (int i = 0; i < maxpos && pos < sz; ++i) {
+		if (fph->hits[i] > 0)
+			pos += snprintf(msg + pos, sz - pos, "%d: %zi, ", i, fph->hits[i]);
 	}
-	for (int i = 0; i < maxpos; ++i) {
-		if (fph->hits[i] > 0) {
-			int n = snprintf(msg + pos, sz - pos, "%d: %zi, ", i, fph->hits[i]);
-			if (n < 0 || n >= sz - pos)
-				break;
-			pos += n;
-		}
-	}
+	if (pos >= sz - 1)
+        pos = sz - 2;   // truncated or full; overwrite tail with "]"
 	snprintf(msg + pos, sz - pos, "]");
 	TracyCZoneEnd(ctx);
 	return msg;
